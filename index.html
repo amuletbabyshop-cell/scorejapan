@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sCORE — 体のスコアが、あなたの武器になる。</title>
+  <meta name="description" content="睡眠・疲労・練習負荷をリアルタイムでスコア化。AIが今日のメニューを設計し、怪我リスクを事前に検知する陸上競技パフォーマンス管理アプリ。" />
+  <meta property="og:title" content="sCORE — 体のスコアが、あなたの武器になる。" />
+  <meta property="og:description" content="陸上競技に本気で取り組む選手のためのパフォーマンス管理・AI分析アプリ" />
+  <meta property="og:type" content="website" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #E53935;
+      --red-dim: rgba(229,57,53,0.12);
+      --blue: #5AC8FA;
+      --green: #34C759;
+      --amber: #FF9500;
+      --bg: #000;
+      --surface: #0e0e0e;
+      --surface2: #161616;
+      --border: rgba(255,255,255,0.08);
+      --text: #fff;
+      --text-sec: #aaa;
+      --text-hint: #555;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── ユーティリティ ── */
+    .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    .tag { font-size: 11px; font-weight: 800; letter-spacing: 3px; color: var(--text-hint); margin-bottom: 14px; text-transform: uppercase; }
+    .section { padding: 100px 0; }
+    .section-title { font-size: clamp(28px, 5vw, 44px); font-weight: 900; letter-spacing: -1.5px; line-height: 1.15; margin-bottom: 16px; }
+    .section-sub { font-size: 16px; color: var(--text-sec); line-height: 1.8; }
+    .divider { height: 1px; background: var(--border); margin: 0; }
+
+    /* ── ナビ ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 32px;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .nav-logo-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--red); display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 900; color: #fff;
+    }
+    .nav-logo-name { font-size: 20px; font-weight: 900; color: #fff; letter-spacing: -0.5px; }
+    .nav-cta {
+      background: var(--red); color: #fff; border: none; cursor: pointer;
+      padding: 10px 22px; border-radius: 10px; font-size: 14px; font-weight: 800;
+      text-decoration: none; transition: opacity 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.85; }
+
+    /* ── ヒーロー ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: flex-end;
+      padding: 140px 0 100px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex;
+    }
+    .hero-grid-line {
+      position: absolute; top: 0; bottom: 0; width: 1px;
+      background: rgba(255,255,255,0.025);
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--red-dim); border: 1px solid rgba(229,57,53,0.3);
+      border-radius: 20px; padding: 6px 14px; margin-bottom: 32px;
+      font-size: 12px; font-weight: 700; color: var(--red);
+    }
+    .hero-title {
+      font-size: clamp(38px, 7vw, 76px); font-weight: 900;
+      letter-spacing: -3px; line-height: 1.05;
+      margin-bottom: 24px;
+    }
+    .hero-title span { color: var(--red); }
+    .hero-sub {
+      font-size: clamp(15px, 2vw, 18px); color: var(--text-sec);
+      line-height: 1.85; max-width: 540px; margin-bottom: 40px;
+    }
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--red); color: #fff; text-decoration: none;
+      padding: 16px 32px; border-radius: 14px; font-size: 16px; font-weight: 800;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); color: var(--text-sec);
+      text-decoration: none; padding: 16px 28px; border-radius: 14px;
+      font-size: 15px; font-weight: 700; transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.25); color: #fff; }
+
+    /* スコアバッジ */
+    .hero-scores {
+      display: flex; gap: 16px; margin-top: 60px; flex-wrap: wrap;
+    }
+    .score-badge {
+      flex: 1; min-width: 110px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid;
+      border-radius: 16px; padding: 18px 16px;
+      text-align: center;
+    }
+    .score-val { font-size: 36px; font-weight: 900; display: block; line-height: 1; }
+    .score-label { font-size: 10px; font-weight: 700; color: var(--text-hint); margin-top: 6px; letter-spacing: 0.5px; display: block; }
+
+    /* ── 課題セクション ── */
+    .problems { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .problems-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-top: 48px; }
+    .problem-item { background: var(--surface); padding: 28px 24px; display: flex; gap: 16px; align-items: flex-start; }
+    .problem-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+    .problem-text { font-size: 15px; color: var(--text-sec); line-height: 1.7; font-weight: 500; }
+    .problem-text strong { color: #fff; font-weight: 800; display: block; margin-bottom: 4px; font-size: 15px; }
+
+    /* ── 機能 ── */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 52px; }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 24px;
+      border-left: 3px solid;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .feature-card:hover { transform: translateY(-3px); }
+    .feature-icon { font-size: 32px; margin-bottom: 16px; display: block; }
+    .feature-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; }
+    .feature-desc { font-size: 13px; color: var(--text-sec); line-height: 1.75; }
+
+    /* ── スコア解説 ── */
+    .scores-section { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .scores-row { display: flex; gap: 16px; margin-top: 48px; flex-wrap: wrap; }
+    .score-detail {
+      flex: 1; min-width: 200px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 24px;
+    }
+    .score-detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .score-detail-icon { font-size: 28px; }
+    .score-detail-name { font-size: 14px; font-weight: 800; }
+    .score-detail-bar-bg { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+    .score-detail-bar { height: 6px; border-radius: 3px; }
+    .score-detail-desc { font-size: 13px; color: var(--text-sec); line-height: 1.7; }
+
+    /* ── 比較 ── */
+    .comparison-wrap { display: flex; gap: 16px; margin-top: 48px; }
+    .comparison-col {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+    }
+    .comparison-col.good { border-color: rgba(229,57,53,0.4); background: rgba(229,57,53,0.04); }
+    .comparison-head {
+      padding: 16px 20px; background: rgba(255,255,255,0.04);
+      font-size: 14px; font-weight: 800; text-align: center;
+    }
+    .comparison-col.good .comparison-head { background: rgba(229,57,53,0.12); color: var(--red); }
+    .comparison-item { display: flex; align-items: flex-start; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); }
+    .comparison-item-icon { font-size: 13px; color: #444; flex-shrink: 0; margin-top: 3px; }
+    .comparison-col.good .comparison-item-icon { color: var(--green); }
+    .comparison-item-text { font-size: 13px; line-height: 1.6; color: #555; }
+    .comparison-col.good .comparison-item-text { color: #ddd; }
+
+    /* ── 開発者 ── */
+    .dev-card {
+      display: flex; gap: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px; padding: 40px 36px;
+      margin-top: 48px; position: relative;
+    }
+    .dev-accent { width: 4px; border-radius: 2px; background: var(--red); flex-shrink: 0; }
+    .dev-quote { font-size: 60px; font-weight: 900; color: var(--red); line-height: 0.8; margin-bottom: 16px; display: block; }
+    .dev-msg { font-size: 16px; color: var(--text-sec); line-height: 2; }
+    .dev-sig { margin-top: 24px; font-size: 13px; color: var(--text-hint); font-style: italic; }
+
+    /* ── CTA ── */
+    .cta-section { text-align: center; padding: 120px 0; background: radial-gradient(ellipse at center, rgba(229,57,53,0.12) 0%, transparent 70%); }
+    .cta-title { font-size: clamp(32px, 6vw, 60px); font-weight: 900; letter-spacing: -2px; line-height: 1.1; margin-bottom: 20px; }
+    .cta-title span { color: var(--red); }
+    .cta-sub { font-size: 16px; color: var(--text-sec); margin-bottom: 40px; line-height: 1.8; }
+    .cta-note { font-size: 12px; color: var(--text-hint); margin-top: 16px; }
+
+    /* ── フッター ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 10px; }
+    .footer-logo-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--red); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; color: #fff; }
+    .footer-logo-name { font-size: 16px; font-weight: 900; color: #fff; }
+    .footer-copy { font-size: 12px; color: var(--text-hint); }
+
+    /* ── フェードインアニメーション ── */
+    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity 0.65s ease, transform 0.65s ease; }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── レスポンシブ ── */
+    @media (max-width: 640px) {
+      nav { padding: 16px 20px; }
+      .hero { padding: 120px 0 80px; }
+      .section { padding: 72px 0; }
+      .comparison-wrap { flex-direction: column; }
+      .dev-card { padding: 28px 22px; }
+      .dev-quote { font-size: 44px; }
+      .dev-msg { font-size: 14px; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ナビ -->
+  <nav>
+    <a href="#" class="nav-logo">
+      <div class="nav-logo-mark">S</div>
+      <span class="nav-logo-name">sCORE</span>
+    </a>
+    <a href="https://transcendent-pie-3fdb66.netlify.app" target="_blank" rel="noopener" class="nav-cta">無料で始める</a>
+  </nav>
+
+  <!-- ヒーロー -->
+  <section class="hero">
+    <!-- グリッド背景 -->
+    <div class="hero-grid" aria-hidden="true">
+      <div class="hero-grid-line" style="left:16.6%"></div>
+      <div class="hero-grid-line" style="left:33.2%"></div>
+      <div class="hero-grid-line" style="left:49.8%"></div>
+      <div class="hero-grid-line" style="left:66.4%"></div>
+      <div class="hero-grid-line" style="left:83%"></div>
+    </div>
+
+    <div class="container">
+      <div class="hero-content fade-in">
+        <div class="hero-eyebrow">
+          <span>🏃</span> 陸上競技パフォーマンス管理
+        </div>
+
+        <h1 class="hero-title">
+          体のスコアが、<br>
+          <span>怪我を防ぎ</span><br>
+          あなたを強くする。
+        </h1>
+
+        <p class="hero-sub">
+          睡眠・疲労・練習負荷をリアルタイムで数値化。<br>
+          AIが今日のベストな練習を設計し、<br>
+          怪我する前に体のサインを検知する。
+        </p>
+
+        <div class="hero-btns">
+          <a href="#start" class="btn-primary">
+            <span>→</span> 今すぐ無料で始める
+          </a>
+          <a href="#features" class="btn-secondary">
+            機能を見る
+          </a>
+        </div>
+
+        <div class="hero-scores">
+          <div class="score-badge" style="border-color:rgba(90,200,250,0.35)">
+            <span class="score-val" style="color:#5AC8FA">87</span>
+            <span class="score-label">😴 睡眠スコア</span>
+          </div>
+          <div class="score-badge" style="border-color:rgba(255,149,0,0.35)">
+            <span class="score-val" style="color:#FF9500">42</span>
+            <span class="score-label">⚡ 疲労度</span>
+          </div>
+          <div class="score-badge" style="border-color:rgba(52,199,89,0.35)">
+            <span class="score-val" style="color:#34C759">91</span>
+            <span class="score-label">💪 コンディション</span>
+          </div>
+          <div class="score-badge" style="border-color:rgba(229,57,53,0.4); background:rgba(229,57,53,0.06)">
+            <span class="score-val" style="color:#E53935">🏃</span>
+            <span class="score-label" style="color:#E53935; font-size:12px">全力で追い込もう！</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- 課題 -->
+  <section class="problems section">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">DO YOU RELATE?</p>
+        <h2 class="section-title">こんな経験、ありませんか？</h2>
+        <p class="section-sub">多くの選手が同じ悩みを抱えています。</p>
+      </div>
+      <div class="problems-grid fade-in">
+        <div class="problem-item">
+          <span class="problem-icon">😰</span>
+          <p class="problem-text"><strong>怪我で試合を棒に振った</strong>あの悔しさ、もう繰り返したくない</p>
+        </div>
+        <div class="problem-item">
+          <span class="problem-icon">📉</span>
+          <p class="problem-text"><strong>練習は頑張っているのに</strong>タイムが一向に伸びない</p>
+        </div>
+        <div class="problem-item">
+          <span class="problem-icon">❓</span>
+          <p class="problem-text"><strong>疲労が抜けているのかわからない</strong>感覚で判断するしかない</p>
+        </div>
+        <div class="problem-item">
+          <span class="problem-icon">📝</span>
+          <p class="problem-text"><strong>練習日誌はつけているけど</strong>データが次の練習に活かせない</p>
+        </div>
+        <div class="problem-item">
+          <span class="problem-icon">🤔</span>
+          <p class="problem-text"><strong>今日追い込んでいいのか</strong>抜くべきなのかわからない</p>
+        </div>
+        <div class="problem-item">
+          <span class="problem-icon">⏱️</span>
+          <p class="problem-text"><strong>練習メニューを毎回</strong>一から考えるのが面倒くさい</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- 機能 -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">WHAT sCORE DOES</p>
+        <h2 class="section-title">sCOREができること</h2>
+        <p class="section-sub">ただ記録して終わりじゃない。<br>蓄積されたデータが次の練習を変える。</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card fade-in" style="border-left-color:#E53935">
+          <span class="feature-icon">📊</span>
+          <h3 class="feature-title" style="color:#E53935">体のスコアをリアルタイム把握</h3>
+          <p class="feature-desc">睡眠・疲労・練習負荷を統合分析。今日追い込んでいいか、数値でひと目でわかる。</p>
+        </div>
+        <div class="feature-card fade-in" style="border-left-color:#5AC8FA">
+          <span class="feature-icon">🤖</span>
+          <h3 class="feature-title" style="color:#5AC8FA">AIが今日のメニューを設計</h3>
+          <p class="feature-desc">練習ライブラリからピックするだけ。AIがプロコーチ級のメニューを30秒で組む。</p>
+        </div>
+        <div class="feature-card fade-in" style="border-left-color:#FF9500">
+          <span class="feature-icon">⚡</span>
+          <h3 class="feature-title" style="color:#FF9500">怪我リスクを事前に検知</h3>
+          <p class="feature-desc">疲労の蓄積・睡眠不足・体調悪化を検知し、怪我する前にアラートを出す。</p>
+        </div>
+        <div class="feature-card fade-in" style="border-left-color:#34C759">
+          <span class="feature-icon">🎯</span>
+          <h3 class="feature-title" style="color:#34C759">目標から逆算して管理</h3>
+          <p class="feature-desc">試合日・目標タイムを設定。AIが逆算してトレーニング計画を自動作成。</p>
+        </div>
+        <div class="feature-card fade-in" style="border-left-color:#AF52DE">
+          <span class="feature-icon">📹</span>
+          <h3 class="feature-title" style="color:#AF52DE">動画フォーム分析</h3>
+          <p class="feature-desc">走フォームの動画をAIが分析。改善点・推奨ドリルをスコアで可視化。</p>
+        </div>
+        <div class="feature-card fade-in" style="border-left-color:#FFD700">
+          <span class="feature-icon">🏆</span>
+          <h3 class="feature-title" style="color:#FFD700">GPS練習記録 & 試合管理</h3>
+          <p class="feature-desc">GPSでの走行記録、タイム管理、試合計画まで一元管理できる。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- スコア解説 -->
+  <section class="scores-section section">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">THE SCORE SYSTEM</p>
+        <h2 class="section-title">3つのスコアが<br>あなたの状態を語る</h2>
+        <p class="section-sub">毎日記録するほど、精度が上がる。</p>
+      </div>
+      <div class="scores-row fade-in">
+        <div class="score-detail">
+          <div class="score-detail-head">
+            <span class="score-detail-icon">😴</span>
+            <span class="score-detail-name" style="color:#5AC8FA">睡眠スコア</span>
+          </div>
+          <div class="score-detail-bar-bg">
+            <div class="score-detail-bar" style="width:87%;background:#5AC8FA"></div>
+          </div>
+          <p class="score-detail-desc">睡眠時間・睡眠の質から回復状態を算出。7時間以上・高品質な睡眠で翌日のパフォーマンスが最大化される。</p>
+        </div>
+        <div class="score-detail">
+          <div class="score-detail-head">
+            <span class="score-detail-icon">⚡</span>
+            <span class="score-detail-name" style="color:#FF9500">疲労度</span>
+          </div>
+          <div class="score-detail-bar-bg">
+            <div class="score-detail-bar" style="width:42%;background:#FF9500"></div>
+          </div>
+          <p class="score-detail-desc">直近の練習強度・距離・疲労感から蓄積疲労を計算。スコアが低いほど追い込める状態。ATL/CTL/TSBを自動算出。</p>
+        </div>
+        <div class="score-detail">
+          <div class="score-detail-head">
+            <span class="score-detail-icon">💪</span>
+            <span class="score-detail-name" style="color:#34C759">コンディション</span>
+          </div>
+          <div class="score-detail-bar-bg">
+            <div class="score-detail-bar" style="width:91%;background:#34C759"></div>
+          </div>
+          <p class="score-detail-desc">毎日の体調入力から主観的コンディションをスコア化。客観データと組み合わせることで精度の高い怪我リスク予測が可能。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- 比較 -->
+  <section class="section">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">BEFORE & AFTER</p>
+        <h2 class="section-title">管理の質が、<br>結果を変える。</h2>
+        <p class="section-sub">同じ努力なら、管理している選手が勝つ。</p>
+      </div>
+      <div class="comparison-wrap fade-in">
+        <div class="comparison-col">
+          <div class="comparison-head">従来の方法</div>
+          <div class="comparison-item"><span class="comparison-item-icon">✗</span><span class="comparison-item-text">手書きノートに記録</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✗</span><span class="comparison-item-text">データがバラバラで活かせない</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✗</span><span class="comparison-item-text">怪我の原因が後からしかわからない</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✗</span><span class="comparison-item-text">メニューを毎回一から考える</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✗</span><span class="comparison-item-text">体の状態は感覚頼み</span></div>
+        </div>
+        <div class="comparison-col good">
+          <div class="comparison-head">sCORE</div>
+          <div class="comparison-item"><span class="comparison-item-icon">✓</span><span class="comparison-item-text">全記録が自動で統合・可視化</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✓</span><span class="comparison-item-text">スコアで状態を一目で把握</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✓</span><span class="comparison-item-text">怪我リスクを事前に検知・アラート</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✓</span><span class="comparison-item-text">AIが30秒でメニューを作成</span></div>
+          <div class="comparison-item"><span class="comparison-item-icon">✓</span><span class="comparison-item-text">データが次の練習の武器になる</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- 開発者 -->
+  <section class="section" style="background:var(--surface)">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">FROM THE DEVELOPER</p>
+        <h2 class="section-title">開発者からの<br>メッセージ</h2>
+      </div>
+      <div class="dev-card fade-in">
+        <div class="dev-accent"></div>
+        <div>
+          <span class="dev-quote">"</span>
+          <p class="dev-msg">
+            陸上競技を続けてきた中で、何度も怪我に悩まされました。<br><br>
+            疲労が抜けているのか、今日追い込んでいいのか、毎回感覚で判断するしかなかった。そして何度も「やりすぎ」で離脱しました。<br><br>
+            あの時、自分の体の状態をちゃんと数値で見ることができていたら。怪我をする前にサインに気づけていたら。<br><br>
+            その後悔から、sCOREは生まれました。<br><br>
+            同じ思いをする選手を、一人でも減らしたい。全力で練習できる選手を、一人でも増やしたい。<br><br>
+            <strong style="color:#fff">スタートラインに立ち続けることが、最強の戦略だと信じています。</strong>
+          </p>
+          <p class="dev-sig">— sCORE 開発者</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section" id="start">
+    <div class="container">
+      <div class="fade-in">
+        <p class="tag">GET STARTED</p>
+        <h2 class="cta-title">
+          今すぐ、<br>
+          <span>スコアを武器に</span><br>
+          しよう。
+        </h2>
+        <p class="cta-sub">
+          登録無料・クレジットカード不要。<br>
+          ゲストとして、今すぐ使い始められる。
+        </p>
+        <a href="https://transcendent-pie-3fdb66.netlify.app" target="_blank" rel="noopener" class="btn-primary" style="font-size:18px; padding:20px 40px; display:inline-flex;">
+          <span>→</span> 無料で始める
+        </a>
+        <p class="cta-note">iOS / Android / ブラウザ（PWA）対応</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- フッター -->
+  <footer>
+    <div class="footer-logo">
+      <div class="footer-logo-mark">S</div>
+      <span class="footer-logo-name">sCORE</span>
+    </div>
+    <span class="footer-copy">© 2026 sCORE. All rights reserved.</span>
+  </footer>
+
+  <script>
+    // フェードインオブザーバー
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 60)
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.1 })
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el))
+  </script>
+</body>
+</html>
